@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surich English</title><link rel="icon" href="/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#273893;--o:#ff5a36;--l:#eef1ff;--t:#141b3e}
+*{box-sizing:border-box}body{margin:0;font-family:Lexend,sans-serif;color:var(--t);background:#f7f8ff;padding-bottom:100px}
+.en{font-family:Andika,sans-serif}.vi{color:var(--o);font-size:.9em;margin:4px 0}
+header{background:var(--p);color:#fff;padding:18px 16px}header h1{margin:0;font-size:22px}header small{opacity:.85}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px}.logo img{width:46px;height:46px;border-radius:50%;background:#fff;object-fit:cover}
+.day{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day span{aspect-ratio:1;border-radius:10px;background:var(--l);display:grid;place-items:center;cursor:pointer;font-size:13px}.day .f{background:#1a9c4a;color:#fff}.day .n{outline:2px solid var(--o)}
+.mic{font-size:14px}.sc{font-weight:700}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0001}
+.btn{background:var(--p);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:600 15px Lexend;cursor:pointer}
+.btn.o{background:var(--o)}.btn.g{background:var(--l);color:var(--p)}.btn.sm{padding:6px 10px;font-size:13px}.btn.w{width:100%}
+input,textarea,select{width:100%;padding:11px;border:1.5px solid #cdd3f3;border-radius:10px;font:15px Lexend;margin:5px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #dde;z-index:5}
+nav a{flex:1;text-align:center;padding:12px 4px;font-size:13px;color:#667;text-decoration:none;cursor:pointer}nav a.on{color:var(--p);font-weight:700;border-top:3px solid var(--p)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pill{background:var(--l);color:var(--p);border-radius:20px;padding:3px 10px;font-size:12px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:2px solid #dde1f7;border-radius:12px;padding:11px;margin:8px 0;cursor:pointer;background:#fff;font-family:Andika}
+.opt b{background:var(--l);color:var(--p);border-radius:8px;min-width:28px;height:28px;display:grid;place-items:center}
+.opt.sel{border-color:var(--p);background:var(--l)}.opt.ok{border-color:#1a9c4a;background:#e6f8ec}.opt.bad{border-color:#d33;background:#fdeaea}
+.pass{background:#fffaf0;border-left:4px solid var(--o);padding:10px;border-radius:8px;max-height:200px;overflow:auto;font-family:Andika;line-height:1.6}
+.pal{display:flex;flex-wrap:wrap;gap:6px}.pal span{width:34px;height:34px;border-radius:8px;background:#eee;display:grid;place-items:center;cursor:pointer;font-size:13px}
+.pal .d{background:var(--l);color:var(--p)}.pal .c{outline:2px solid var(--o)}
+.bar{height:8px;background:var(--l);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--o)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;border-bottom:1px solid #eee;text-align:left}
+.err{color:#d33;font-size:14px}.timer{font-variant-numeric:tabular-nums;font-weight:700}
+</style></head><body><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s), app=$('#app');
+let token=localStorage.t||'', me=null, S={};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rich=s=>esc(s).replace(/&lt;(\/?)u&gt;/g,'<$1u>');
+async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:b?JSON.stringify(b):undefined});
+ const j=await r.json();if(r.status===401&&me){logout();}if(!r.ok)throw new Error(j.error||'Lỗi');return j}
+function logout(){localStorage.removeItem('t');token='';me=null;authView()}
+function header(t,s){return `<header><div class="logo"><img src="/logo.jpg" alt="Surich">Surich English</div><h1>${t}</h1>${s?`<small>${s}</small>`:''}</header>`}
+function nav(cur){const items=me.role==='admin'?[['admin','Học sinh'],['adminexam','Đề thi'],['adminroad','Lộ trình'],['adminres','Kết quả'],['me','Tài khoản']]:[['home','Hôm nay'],['road','Lộ trình'],['exams','Luyện đề'],['games','Chơi'],['wrong','Từ sai'],['me','Cài đặt']];
+ return `<nav>${items.map(([k,n])=>`<a class="${cur===k?'on':''}" onclick="go('${k}')">${n}</a>`).join('')}</nav>`}
+function authView(mode='login'){clearInterval(S.tm);
+ app.innerHTML=header('Ôn thi vào 10','Học tiếng Anh cùng cô')+`<main><div class="card"><h3>${mode==='login'?'Vào học':'Tạo tài khoản'}</h3>
+ ${mode==='reg'?'<input id="n" placeholder="Họ và tên"><input id="c" placeholder="Lớp (vd: 9A)">':''}
+ <input id="u" placeholder="Tên đăng nhập" autocapitalize="none"><input id="p" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)">
+ <div class="err" id="e"></div><button class="btn w" id="go">${mode==='login'?'Vào học':'Đăng ký'}</button>
+ <p style="text-align:center"><a href="#" onclick="authView('${mode==='login'?'reg':'login'}');return false">${mode==='login'?'Chưa có tài khoản? Đăng ký':'Đã có tài khoản? Đăng nhập'}</a></p></div></main>`;
+ $('#go').onclick=async()=>{try{const b={username:$('#u').value.trim(),password:$('#p').value};if(mode==='reg'){b.name=$('#n').value;b.cls=$('#c').value}
+  const j=await api(mode==='login'?'/api/login':'/api/register',b);token=j.token;localStorage.t=token;me=j.user;go(me.role==='admin'?'admin':'home')}catch(e){$('#e').textContent=e.message}}}
+async function go(v,a){clearInterval(S.tm);const V={home,exams,hist,me:meView,admin,adminexam,adminres,take,result,road,day,speak,study,localquiz,...window.VX};await V[v](a);window.scrollTo(0,0)}
+async function home(){const [ex,h]=await Promise.all([api('/api/exams'),api('/api/history')]);
+ const done=ex.filter(e=>e.tries).length,pts=h.reduce((s,r)=>s+r.score,0);
+ await loadRM();const nd=[...Array(70).keys()].map(i=>i+1).find(d=>!RM.done.includes(d))||70;
+ app.innerHTML=header(`Chào ${esc(me.name)} 👋`,'Hôm nay em luyện đề nào?')+`<main><div class="card"><div class="row"><div>Hôm nay: <b>Ngày ${nd} · ${SPEC[(nd-1)%7]}</b><br><small>${esc(RM.units[Math.floor((nd-1)/7)].title)}</small></div><button class="btn o" onclick="go('day',${nd})">Học tiếp</button></div><div class="bar" style="margin-top:8px"><i style="width:${RM.done.length/70*100}%"></i></div><small>${RM.done.length}/70 ngày</small></div></main>`+`<main><div class="card"><div class="row"><div><b>${done}/${ex.length}</b> đề đã làm</div><div>Tổng điểm: <b>${pts}</b></div><div>Lần làm: <b>${h.length}</b></div></div>
+ <div class="bar" style="margin-top:10px"><i style="width:${ex.length?done/ex.length*100:0}%"></i></div></div>
+ <button class="btn o w" onclick="go('exams')">Vào luyện đề</button>
+ <h3>Gợi ý cho em</h3>${ex.filter(e=>!e.tries).slice(0,3).map(card).join('')||'<div class="card">Em đã làm hết các đề! 🎉</div>'}</main>`+nav('home')}
+const card=e=>`<div class="card row"><div><b>${esc(e.title)}</b><div><span class="pill">${esc(e.group)}</span> <span class="pill">${e.count} câu</span> <span class="pill">${e.minutes} phút</span></div>
+ ${e.tries?`<small>Điểm cao nhất: ${e.best}/${e.count} · ${e.tries} lần</small>`:''}</div><button class="btn sm" onclick="go('take','${e.id}')">${e.tries?'Làm lại':'Làm bài'}</button></div>`;
+async function exams(){const ex=await api('/api/exams');const g={};ex.forEach(e=>(g[e.group]=g[e.group]||[]).push(e));
+ app.innerHTML=header('Luyện đề')+`<main>${Object.entries(g).map(([k,v])=>`<h3>${esc(k)}</h3>${v.map(card).join('')}`).join('')}</main>`+nav('exams')}
+async function hist(){const h=await api('/api/history');
+ app.innerHTML=header('Lịch sử làm bài')+`<main><div class="card"><table><tr><th>Đề</th><th>Điểm</th><th>Ngày</th></tr>${h.map(r=>`<tr><td>${esc(r.title)}</td><td>${r.score}/${r.total}</td><td>${new Date(r.at).toLocaleString('vi')}</td></tr>`).join('')||'<tr><td colspan=3>Chưa có.</td></tr>'}</table></div></main>`+nav('hist')}
+async function meView(){app.innerHTML=header('Cài đặt')+`<main><div class="card"><b>${esc(me.name)}</b><br>Tài khoản: ${esc(me.username)} ${me.cls?'· Lớp '+esc(me.cls):''}</div>
+ <div class="card"><h4>Đổi mật khẩu</h4><input id="o" type="password" placeholder="Mật khẩu cũ"><input id="n" type="password" placeholder="Mật khẩu mới"><div class="err" id="e"></div><button class="btn" id="ch">Đổi</button></div>
+ <button class="btn g w" onclick="logout()">Đăng xuất</button></main>`+nav('me');
+ $('#ch').onclick=async()=>{try{await api('/api/password',{oldPassword:$('#o').value,newPassword:$('#n').value});$('#e').textContent='';alert('Đã đổi mật khẩu')}catch(e){$('#e').textContent=e.message}}}
+async function take(id){const e=await api('/api/exam?id='+id);S={e,a:[],i:0,t0:Date.now(),flag:{}};
+ S.tm=setInterval(()=>{const t=$('#tm');if(!t)return clearInterval(S.tm);const s=Math.floor((Date.now()-S.t0)/1000),over=s>e.minutes*60;t.textContent=(over?'Quá giờ ':'')+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);drawQ()}
+function drawQ(){const {e,a,i}=S,q=e.questions[i],L='ABCD';
+ app.innerHTML=`<header><div class="row"><a style="color:#fff" onclick="if(confirm('Thoát? Bài chưa nộp sẽ mất.'))S.local?go('day',S.day):go('exams')">✕ Thoát</a><span class="timer" id="tm">00:00</span><span>Câu ${i+1}/${e.questions.length}</span></div></header>
+ <main><div class="bar"><i style="width:${a.filter(x=>x!=null).length/e.questions.length*100}%"></i></div>
+ ${e.passage?`<div class="pass card">${esc(e.passage)}<br><button class="btn sm g" onclick="speakT(S.e.passage)">🔊 Nghe</button></div>`:''}
+ <div class="card"><div class="en">${rich(q.q)}</div>${q.vi?`<div class="vi">${esc(q.vi)}</div>`:''}
+ ${q.options.map((o,k)=>`<div class="opt ${a[i]===k?'sel':''}" onclick="S.a[S.i]=${k};drawQ()"><b>${L[k]}</b><span>${rich(o)}</span></div>`).join('')}</div>
+ <div class="row"><button class="btn g" ${i?'':'disabled'} onclick="S.i--;drawQ()">Câu trước</button>
+ <button class="btn g" onclick="S.flag[S.i]=!S.flag[S.i];drawQ()">${S.flag[i]?'★ Đã đánh dấu':'☆ Xem lại'}</button>
+ ${i<e.questions.length-1?'<button class="btn" onclick="S.i++;drawQ()">Câu sau</button>':'<button class="btn o" onclick="submit()">Nộp bài</button>'}</div>
+ <div class="card"><div class="pal">${e.questions.map((_,k)=>`<span class="${a[k]!=null?'d':''} ${k===i?'c':''}" onclick="S.i=${k};drawQ()">${S.flag[k]?'★':k+1}</span>`).join('')}</div></div></main>`}
+async function submit(){const un=S.e.questions.length-S.a.filter(x=>x!=null).length;if(un&&!confirm(`Còn ${un} câu chưa làm. Vẫn nộp?`))return;
+ clearInterval(S.tm);const ans=S.e.questions.map((_,k)=>S.a[k]??null);
+ if(S.local){let sc=0;const detail=S.e.questions.map((q,k)=>{const ok=ans[k]===q.answer;if(ok)sc++;return{chosen:ans[k],answer:q.answer,ok,explain:q.explain}});S.r={score:sc,total:ans.length,seconds:Math.floor((Date.now()-S.t0)/1000),detail};if(window.afterLocal)afterLocal();return go('result')}
+ const r=await api('/api/submit',{examId:S.e.id,answers:ans,seconds:Math.floor((Date.now()-S.t0)/1000)});S.r=r;go('result')}
+function result(){const {e,r}=S,L='ABCD';
+ app.innerHTML=header(esc(e.title))+`<main><div class="card" style="text-align:center"><div style="font-size:44px;font-weight:700;color:var(--p)">${r.score}/${r.total}</div>Thời gian: ${Math.ceil(r.seconds/60)} phút</div>
+ ${e.questions.map((q,k)=>{const d=r.detail[k];return `<div class="card"><b>Câu ${k+1}</b> ${d.ok?'✅':'❌'}<div class="en">${rich(q.q)}</div>
+ ${q.options.map((o,j)=>`<div class="opt ${j===d.answer?'ok':j===d.chosen?'bad':''}"><b>${L[j]}</b><span>${rich(o)}</span></div>`).join('')}
+ ${d.explain?`<div class="vi">💡 ${esc(d.explain)}</div>`:''}</div>`}).join('')}
+ ${window.extraResult?extraResult(e):''}<div class="row">${S.local?`<button class="btn g" onclick="S.back?wrongQuiz():go('localquiz',[S.day,S.kind])">Làm lại</button><button class="btn" onclick="S.back?go(S.back):go('day',S.day)">${S.back?'Về Từ hay sai':'Về bài học'}</button>`:`<button class="btn g" onclick="go('take','${e.id}')">Làm lại</button><button class="btn" onclick="go('exams')">Về Luyện đề</button>`}</div></main>`+nav(S.local?'road':'exams')}
+// ---- lộ trình / nói ----
+const SPEC=['Từ mới 1','Từ mới 2','Ngữ pháp','Đọc hiểu','Ôn từ','Nói & phát âm','Kiểm tra tuần'];
+let RM=null;
+async function loadRM(){RM=await api('/api/roadmap')}
+const speakT=t=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;if(window.pickVoice)pickVoice(u);speechSynthesis.speak(u)};
+async function road(){await loadRM();const dn=new Set(RM.done);const nxt=[...Array(70).keys()].map(i=>i+1).find(d=>!dn.has(d))||70;
+ app.innerHTML=header('Lộ trình 70 ngày',`Đã học ${dn.size}/70 ngày`)+`<main><div class="bar"><i style="width:${dn.size/70*100}%"></i></div>`+RM.units.map((u,ui)=>`<div class="card"><b>Đề ${ui+1}: ${esc(u.title)}</b> <span class="pill">${esc(u.grammar)}</span>
+ <div class="day" style="margin-top:8px">${[...Array(7).keys()].map(k=>{const d=ui*7+k+1;return `<span class="${dn.has(d)?'f':''} ${d===nxt?'n':''}" onclick="go('day',${d})" title="${SPEC[k]}">${d}</span>`}).join('')}</div></div>`).join('')+'</main>'+nav('road')}
+function dayDone(d){return RM&&RM.done.includes(d)}
+async function day(d){if(!RM)await loadRM();S.day=d;const ui=Math.floor((d-1)/7),k=(d-1)%7,u=RM.units[ui];
+ const wl=k===0?u.w.slice(0,5):k===1?u.w.slice(5):u.w;
+ let h=`<div class="card"><span class="pill">Ngày ${d} · Đề ${ui+1}</span> <h3>${SPEC[k]} — ${esc(u.title)}</h3></div>`;
+ if(k<2)h+=`<div class="card"><h4>Từ mới</h4>${wl.map(w=>`<div class="row" style="border-bottom:1px solid #eee;padding:6px 0"><div><b class="en">${esc(w[0])}</b> — ${esc(w[1])}<div class="en" style="color:#667">${esc(w[2])}</div></div><button class="btn sm g" onclick="speakT('${esc(w[0]+'. '+w[2]).replace(/'/g,"\\'")}')">🔊</button></div>`).join('')}</div><button class="btn o w" onclick="go('localquiz',[${d},'vocab'])">Làm bài kiểm tra từ vừa học</button>`;
+ if(k===2)h+=`<div class="card">Ngữ pháp: <b>${esc(u.grammar)}</b></div><button class="btn o w" onclick="go('localquiz',[${d},'grammar'])">Làm bài ngữ pháp (${u.g.length} câu)</button>`;
+ if(k===3){const ex=ui%2?'doc-02':'doc-01';h+=`<div class="card">Đọc hiểu: làm một bài đọc và xem giải thích.</div><button class="btn o w" onclick="go('take','${ex}')">Làm bài đọc hiểu</button>`}
+ if(k===4)h+=`<button class="btn o w" onclick="go('localquiz',[${d},'vocab'])">Ôn 10 từ của đề (trắc nghiệm)</button>`;
+ if(k===5)h+=`<div class="card"><h4>Nói & phát âm</h4><div id="sp"></div></div>`;
+ if(k===6)h+=`<div class="card">Bài kiểm tra tuần gồm từ vựng và ngữ pháp của đề.</div><button class="btn o w" onclick="go('localquiz',[${d},'mix'])">Làm bài kiểm tra tuần</button>`;
+ h+=`<button class="btn ${dayDone(d)?'g':''} w" style="margin-top:10px" onclick="finishDay(${d})">${dayDone(d)?'✓ Đã hoàn thành':'Đánh dấu hoàn thành ngày này'}</button>`;
+ app.innerHTML=header('Lộ trình 70 ngày')+`<main><a href="#" onclick="go('road');return false">← Lộ trình</a>${h}</main>`+nav('road');
+ if(k===5)speakUI($('#sp'),u.s)}
+async function finishDay(d){const r=await api('/api/progress',{day:d});RM.done=r.done;go('road')}
+function localquiz([d,kind]){const u=RM.units[Math.floor((d-1)/7)],k=(d-1)%7,pool=u.w;
+ const vq=w=>{const wr=pool.filter(x=>x!==w).sort(()=>Math.random()-.5).slice(0,3),o=[...wr.map(x=>x[1]),w[1]].sort(()=>Math.random()-.5);return{q:'"'+w[0]+'" nghĩa là gì?',options:o,answer:o.indexOf(w[1]),explain:w[0]+' = '+w[1]+'. Ví dụ: '+w[2],_w:w[0],_m:w[1],_x:w[2]}};
+ let qs=[];const ws=kind==='vocab'&&k<2?(k===0?pool.slice(0,5):pool.slice(5)):pool;
+ if(kind==='vocab'||kind==='mix')qs.push(...ws.map(vq));if(kind==='grammar'||kind==='mix')qs.push(...u.g);
+ S={e:{id:'local',title:SPEC[k]+' — '+u.title,minutes:15,questions:qs},a:[],i:0,t0:Date.now(),flag:{},local:true,day:d,kind};
+ S.tm=setInterval(()=>{const t=$('#tm');if(!t)return clearInterval(S.tm);const s=Math.floor((Date.now()-S.t0)/1000);t.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);drawQ()}
+function study(){}
+async function speak(){if(!RM)await loadRM();
+ app.innerHTML=header('Luyện nói','Nghe mẫu, bấm micro và đọc to câu tiếng Anh')+`<main><select id="su">${RM.units.map((u,i)=>`<option value="${i}">Đề ${i+1}: ${esc(u.title)}</option>`).join('')}</select><div class="card" id="sp"></div></main>`+nav('speak');
+ const f=()=>speakUI($('#sp'),RM.units[$('#su').value].s);$('#su').onchange=f;f()}
+function speakUI(el,list){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ el.innerHTML=(SR?'':'<div class="err">Trình duyệt này không hỗ trợ nhận giọng nói. Hãy dùng Chrome hoặc Edge.</div>')+list.map((s,i)=>`<div style="padding:8px 0;border-bottom:1px solid #eee"><div class="en" style="font-size:17px">${esc(s)}</div><div class="row"><span><button class="btn sm g" data-l="${i}">🔊 Nghe</button> <button class="btn sm o" data-m="${i}">🎤 Nói</button></span><span class="sc" id="r${i}"></span></div><div id="h${i}" class="en"></div></div>`).join('');
+ el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>speakT(list[b.dataset.l]));
+ el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{if(!SR)return alert('Cần Chrome hoặc Edge để nhận giọng nói.');const i=b.dataset.m,rc=new SR();rc.lang='en-US';rc.maxAlternatives=1;$('#r'+i).textContent='🎙 Đang nghe...';
+  rc.onresult=ev=>{const heard=ev.results[0][0].transcript,n=t=>t.toLowerCase().replace(/[^a-z' ]/g,'').split(/\s+/).filter(Boolean),tw=n(list[i]),hw=n(heard);let ok=0;const html=tw.map(w=>{const m=hw.includes(w);if(m)ok++;return `<span style="color:${m?'#1a9c4a':'#d33'}">${w}</span>`}).join(' ');const p=Math.round(ok/tw.length*100);$('#r'+i).textContent=p+'% '+(p>=80?'🌟 Tốt!':p>=50?'👍 Khá':'💪 Thử lại');$('#h'+i).innerHTML=html+'<div class="vi">Em nói: '+esc(heard)+'</div>'};
+  rc.onerror=e=>{$('#r'+i).textContent='Lỗi mic: '+e.error};rc.onend=()=>{if($('#r'+i).textContent.startsWith('🎙'))$('#r'+i).textContent='Không nghe thấy'};rc.start()})}
+// ---- admin ----
+async function admin(){const s=await api('/api/admin/students');
+ app.innerHTML=header('Quản lý học sinh',s.length+' học sinh')+`<main><div class="card"><h4>Thêm học sinh</h4><input id="n" placeholder="Họ tên"><input id="c" placeholder="Lớp"><input id="u" placeholder="Tên đăng nhập"><input id="p" placeholder="Mật khẩu (>=6)"><div class="err" id="e"></div><button class="btn" id="add">Thêm</button></div>
+ <div class="card" style="overflow:auto"><table><tr><th>Họ tên</th><th>Lớp</th><th>Tài khoản</th><th>Lần</th><th>TB%</th><th></th></tr>
+ ${s.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td>${esc(x.username)}</td><td>${x.attempts}</td><td>${x.avg}</td>
+ <td><button class="btn sm g" onclick="resetPw('${x.id}')">Đặt MK</button> <button class="btn sm g" onclick="editSt('${x.id}','${esc(x.name)}','${esc(x.cls)}')">Sửa</button> <button class="btn sm o" onclick="delSt('${x.id}')">Xóa</button></td></tr>`).join('')}</table></div></main>`+nav('admin');
+ $('#add').onclick=async()=>{try{await api('/api/admin/student',{name:$('#n').value,cls:$('#c').value,username:$('#u').value.trim(),password:$('#p').value});admin()}catch(e){$('#e').textContent=e.message}}}
+async function resetPw(id){const p=prompt('Mật khẩu mới (>=6 ký tự):');if(p){try{await api('/api/admin/student/update',{id,password:p});alert('Đã đặt lại')}catch(e){alert(e.message)}}}
+async function editSt(id,n,c){const name=prompt('Họ tên',n);if(name===null)return;const cls=prompt('Lớp',c);await api('/api/admin/student/update',{id,name,cls:cls??c});admin()}
+async function delSt(id){if(confirm('Xóa học sinh và toàn bộ kết quả?')){await api('/api/admin/student/delete',{id});admin()}}
+async function adminexam(){const ex=await api('/api/exams');
+ app.innerHTML=header('Quản lý đề thi',ex.length+' đề')+`<main><div class="card"><h4>Nhập / cập nhật đề (JSON)</h4>
+ <small>Mẫu: {"id":"mini-02","group":"Mini test","title":"Mini test 2","minutes":30,"passage":"(tuỳ chọn)","questions":[{"q":"...","vi":"...","options":["A","B","C","D"],"answer":0,"explain":"..."}]} — có thể dán 1 đề hoặc mảng nhiều đề, hoặc chọn file .json.</small>
+ <input type="file" id="f" accept=".json"><textarea id="j" rows="8" placeholder="Dán JSON..."></textarea><div class="err" id="e"></div><button class="btn" id="imp">Nhập đề</button></div>
+ ${ex.map(e=>`<div class="card row"><div><b>${esc(e.title)}</b> <span class="pill">${esc(e.id)}</span><br><small>${esc(e.group)} · ${e.count} câu</small></div><button class="btn sm o" onclick="delEx('${e.id}')">Xóa</button></div>`).join('')}</main>`+nav('adminexam');
+ $('#f').onchange=async ev=>{$('#j').value=await ev.target.files[0].text()};
+ $('#imp').onclick=async()=>{try{let d=JSON.parse($('#j').value);if(!Array.isArray(d))d=[d];for(const e of d)await api('/api/admin/exam',e);adminexam()}catch(e){$('#e').textContent=e.message}}}
+async function delEx(id){if(confirm('Xóa đề này?')){await api('/api/admin/exam/delete',{id});adminexam()}}
+async function adminres(){const r=await api('/api/admin/results');
+ app.innerHTML=header('Kết quả làm bài')+`<main><div class="card" style="overflow:auto"><table><tr><th>Học sinh</th><th>Đề</th><th>Điểm</th><th>Lúc</th></tr>${r.map(x=>`<tr><td>${esc(x.student)}</td><td>${esc(x.title)}</td><td>${x.score}/${x.total}</td><td>${new Date(x.at).toLocaleString('vi')}</td></tr>`).join('')}</table></div></main>`+nav('adminres')}
+(async()=>{if(token){try{me=(await api('/api/me')).user;return go(me.role==='admin'?'admin':'home')}catch{}}authView()})();
+</script><script src="/extra.js"></script></body></html>
