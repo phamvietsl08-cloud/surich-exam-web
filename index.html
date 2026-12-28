@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Surich English</title><link rel="icon" href="/logo.jpg">
+<title>Surich English</title><link rel="icon" href="./logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--p:#273893;--o:#ff5a36;--l:#eef1ff;--t:#141b3e}
@@ -37,7 +37,7 @@ const rich=s=>esc(s).replace(/&lt;(\/?)u&gt;/g,'<$1u>');
 async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:b?JSON.stringify(b):undefined});
  const j=await r.json();if(r.status===401&&me){logout();}if(!r.ok)throw new Error(j.error||'Lỗi');return j}
 function logout(){localStorage.removeItem('t');token='';me=null;authView()}
-function header(t,s){return `<header><div class="logo"><img src="/logo.jpg" alt="Surich">Surich English</div><h1>${t}</h1>${s?`<small>${s}</small>`:''}</header>`}
+function header(t,s){return `<header><div class="logo"><img src="./logo.jpg" alt="Surich">Surich English</div><h1>${t}</h1>${s?`<small>${s}</small>`:''}</header>`}
 function nav(cur){const items=me.role==='admin'?[['admin','Học sinh'],['adminexam','Đề thi'],['adminroad','Lộ trình'],['adminres','Kết quả'],['me','Tài khoản']]:[['home','Hôm nay'],['road','Lộ trình'],['exams','Luyện đề'],['games','Chơi'],['wrong','Từ sai'],['me','Cài đặt']];
  return `<nav>${items.map(([k,n])=>`<a class="${cur===k?'on':''}" onclick="go('${k}')">${n}</a>`).join('')}</nav>`}
 function authView(mode='login'){clearInterval(S.tm);
@@ -48,7 +48,7 @@ function authView(mode='login'){clearInterval(S.tm);
  <p style="text-align:center"><a href="#" onclick="authView('${mode==='login'?'reg':'login'}');return false">${mode==='login'?'Chưa có tài khoản? Đăng ký':'Đã có tài khoản? Đăng nhập'}</a></p></div></main>`;
  $('#go').onclick=async()=>{try{const b={username:$('#u').value.trim(),password:$('#p').value};if(mode==='reg'){b.name=$('#n').value;b.cls=$('#c').value}
   const j=await api(mode==='login'?'/api/login':'/api/register',b);token=j.token;localStorage.t=token;me=j.user;go(me.role==='admin'?'admin':'home')}catch(e){$('#e').textContent=e.message}}}
-async function go(v,a){clearInterval(S.tm);const V={home,exams,hist,me:meView,admin,adminexam,adminres,take,result,road,day,speak,study,localquiz,...window.VX};await V[v](a);window.scrollTo(0,0)}
+async function go(v,a){clearInterval(S.tm);if(!me)return authView();if(['admin','adminexam','adminroad','adminres','adminst'].includes(v)&&me.role!=='admin')v='home';const V={home,exams,hist,me:meView,admin,adminexam,adminres,take,result,road,day,speak,study,localquiz,...window.VX};await V[v](a);window.scrollTo(0,0)}
 async function home(){const [ex,h]=await Promise.all([api('/api/exams'),api('/api/history')]);
  const done=ex.filter(e=>e.tries).length,pts=h.reduce((s,r)=>s+r.score,0);
  await loadRM();const nd=[...Array(70).keys()].map(i=>i+1).find(d=>!RM.done.includes(d))||70;
@@ -146,5 +146,5 @@ async function adminexam(){const ex=await api('/api/exams');
 async function delEx(id){if(confirm('Xóa đề này?')){await api('/api/admin/exam/delete',{id});adminexam()}}
 async function adminres(){const r=await api('/api/admin/results');
  app.innerHTML=header('Kết quả làm bài')+`<main><div class="card" style="overflow:auto"><table><tr><th>Học sinh</th><th>Đề</th><th>Điểm</th><th>Lúc</th></tr>${r.map(x=>`<tr><td>${esc(x.student)}</td><td>${esc(x.title)}</td><td>${x.score}/${x.total}</td><td>${new Date(x.at).toLocaleString('vi')}</td></tr>`).join('')}</table></div></main>`+nav('adminres')}
-(async()=>{if(token){try{me=(await api('/api/me')).user;return go(me.role==='admin'?'admin':'home')}catch{}}authView()})();
-</script><script src="/extra.js"></script></body></html>
+(async()=>{if(window.SURICH_SUPABASE)return;if(token){try{me=(await api('/api/me')).user;return go(me.role==='admin'?'admin':'home')}catch{}}authView()})();
+</script><script src="./extra.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script><script src="./supabase-config.js"></script><script src="./supabase-api.js"></script></body></html>
